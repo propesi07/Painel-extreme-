@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>EXTREME PANEL</title>
+    <style>
+        :root { --neon: #00ff41; --panel: #0a0a0a; }
+        body { 
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%); 
+            color: white; font-family: 'Segoe UI', sans-serif; 
+            margin: 0; display: flex; justify-content: center; align-items: center; 
+            height: 100vh; overflow: hidden; touch-action: none; 
+        }
+        
+        #loading-screen { text-align: center; background: var(--panel); padding: 30px; border: 1px solid #222; border-radius: 15px; width: 85%; max-width: 350px; z-index: 1000; }
+        .dev-btn { padding: 10px; background: #111; border: 1px solid #333; color: #555; cursor: pointer; margin: 5px; font-weight: bold; }
+        .dev-btn.selected { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px var(--neon); }
+        .switch { position: relative; display: inline-block; width: 60px; height: 30px; margin-top: 15px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background-color: #fff; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--neon); }
+        input:checked + .slider:before { transform: translateX(30px); }
+
+        #main-panel { display: none; width: 95%; max-width: 500px; height: 480px; background: var(--panel); border: 1px solid #333; position: relative; z-index: 500; box-shadow: 0 0 25px rgba(0, 255, 65, 0.2); border-radius: 10px; overflow: hidden; }
+        .sidebar { width: 100px; float: left; height: 100%; background: #050505; border-right: 1px solid #222; }
+        .tab-btn { width: 100%; padding: 20px 5px; background: none; border: none; color: #444; font-size: 10px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        .tab-btn.active { color: var(--neon); background: #0f0f0f; }
+        .content { padding: 15px; margin-left: 100px; height: 100%; box-sizing: border-box; overflow-y: auto; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        .opt-box { background: #0f0f0f; border: 1px solid #222; padding: 10px; margin-bottom: 8px; font-size: 11px; display: flex; align-items: center; gap: 10px; border-left: 3px solid #333; }
+        select, input[type="range"] { width: 100%; padding: 8px; background: #000; color: #fff; border: 1px solid #333; margin-bottom: 10px; }
+        .btn-extreme { width: 100%; padding: 15px; background: transparent; border: 1px solid var(--neon); color: var(--neon); font-weight: bold; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .btn-extreme:hover { background: var(--neon); color: #000; box-shadow: 0 0 15px var(--neon); }
+        #log-area { margin-top: 15px; font-family: 'Courier New', monospace; font-size: 10px; color: var(--neon); height: 120px; background: #000; padding: 10px; border: 1px solid #222; overflow-y: auto; text-align: left; border-radius: 5px; }
+    </style>
+</head>
+<body onclick="hidePanel(event)">
+
+    <div id="loading-screen" onclick="event.stopPropagation()">
+        <h3 style="color:#444">EXTREME LOADER</h3>
+        <div style="margin-bottom:15px">
+            <button class="dev-btn" onclick="selectDevice('Android', this)">ANDROID</button>
+            <button class="dev-btn" onclick="selectDevice('iOS', this)">iOS</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="power-switch"><span class="slider"></span></label>
+        <div id="countdown" style="display:none; font-size:40px; color:var(--neon); font-weight:bold; margin-top:10px">3</div>
+    </div>
+
+    <div id="main-panel" onclick="event.stopPropagation()">
+        <div class="sidebar">
+            <button class="tab-btn active" onclick="openTab('regedit')">REGEDIT</button>
+            <button class="tab-btn" onclick="openTab('bypass-tab')">BYPASS</button>
+        </div>
+        <div class="content">
+            <div id="regedit" class="tab-pane active">
+                <div class="opt-box"><input type="checkbox" id="bm"> BALA MÁGICA</div>
+                <div class="opt-box"><input type="checkbox" id="pr"> PUXA RÁPIDO</div>
+                <div class="opt-box"><input type="checkbox" id="nr"> NO RECOIL</div>
+                <label style="font-size:10px; color:#666">FOV: <span id="fv">50</span>%</label>
+                <input type="range" id="fr" min="0" max="100" value="50" oninput="document.getElementById('fv').innerText = this.value">
+                <select id="tl"><option value="Cabeça">CABEÇA</option><option value="Pescoço">PESCOÇO</option></select>
+                <button class="btn-extreme" onclick="startRegedit()">EXECUTAR INJEÇÃO</button>
+                <div id="log-area">AGUARDANDO...</div>
+            </div>
+            <div id="bypass-tab" class="tab-pane">
+                <h2 style="color:#111">Bypass</h2>
+                <p style="color:#222; font-size:12px">Clique fora para esconder. Para voltar, use 3 dedos na tela.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dev = "";
+        function selectDevice(d, btn) { dev = d; document.querySelectorAll('.dev-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); }
+
+        document.getElementById('power-switch').addEventListener('change', function() {
+            if(!dev) { alert("SELECIONE O SISTEMA!"); this.checked = false; return; }
+            if(this.checked) {
+                let c = 3; document.getElementById('countdown').style.display = 'block';
+                const i = setInterval(() => { c--; document.getElementById('countdown').innerText = c;
+                    if(c <= 0) { clearInterval(i); document.getElementById('loading-screen').style.display = 'none'; document.getElementById('main-panel').style.display = 'block'; }
+                }, 1000);
+            }
+        });
+
+        function openTab(name) {
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(name).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function startRegedit() {
+            const logArea = document.getElementById('log-area');
+            const loc = document.getElementById('tl').value;
+            const logs = [
+                "SISTEMA: " + dev,
+                "ALVO: " + loc,
+                "BALA MÁGICA: " + (document.getElementById('bm').checked ? "ON" : "OFF"),
+                "PUXA RÁPIDO: " + (document.getElementById('pr').checked ? "ON" : "OFF"),
+                "NO RECOIL: " + (document.getElementById('nr').checked ? "ON" : "OFF"),
+                "FOV: " + document.getElementById('fv').innerText + "%",
+                "INJETANDO BYPASS...",
+                "REGEDIT ATIVA!"
+            ];
+            logArea.innerHTML = "";
+            logs.forEach((m, i) => { setTimeout(() => { logArea.innerHTML += "> " + m + "<br>"; logArea.scrollTop = logArea.scrollHeight; }, i * 300); });
+            setTimeout(() => { alert("REGEDIT ATIVADA COM SUCESSO!"); }, logs.length * 300);
+        }
+
+        function hidePanel(e) { document.getElementById('main-panel').style.display = 'none'; }
+        window.addEventListener('touchstart', (e) => { if(e.touches.length === 3) document.getElementById('main-panel').style.display = 'block'; });
+    </script>
+</body>
+</html>
